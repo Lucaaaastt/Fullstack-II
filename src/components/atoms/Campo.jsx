@@ -1,7 +1,20 @@
-export function Campo({ id, nombre, etiqueta, tipo = 'text', autoComplete, value, onChange, placeholder}) {
+export function Campo({
+  id,
+  nombre,
+  etiqueta,
+  tipo = 'text',
+  autoComplete,
+  value,
+  onChange,
+  placeholder,
+  accionEtiqueta,
+}) {
   return (
     <div className="mb-3">
-      <label htmlFor={id} className="form-label">{etiqueta}</label>
+      <div className="d-flex justify-content-between align-items-center mb-1">
+        <label htmlFor={id} className="form-label mb-0">{etiqueta}</label>
+        {accionEtiqueta}
+      </div>
       <input
         id={id}
         name={nombre}

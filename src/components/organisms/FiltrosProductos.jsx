@@ -5,7 +5,7 @@ import { Campo } from '../atoms/Campo';
 function FiltrosProductos({ busqueda, setBusqueda, orden, setOrden}) {
     return (
         <div className="filtros-productos">
-            <Texto variant="h3">Filtros</Texto>
+            <Texto variant="h3" style={{ marginTop: '35px' }}>Filtros</Texto>
 
             <Campo
                 id="buscar-producto"

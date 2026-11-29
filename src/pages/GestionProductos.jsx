@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Boton } from '../components/atoms/Boton';
 import { Container, Row, Col } from 'react-bootstrap';
 import { Texto } from '../components/atoms/Texto';
 import FiltrosProductos from '../components/organisms/FiltrosProductos';
+import FormularioProducto from '../components/organisms/FormularioProducto';
 import ListaProductos from '../components/organisms/ListaProductos';
 import ModalEditarProducto from '../components/organisms/ModalEditarProducto';
 import ModalEliminarProducto from '../components/organisms/ModalEliminarProducto';
@@ -18,7 +18,7 @@ function GestionProductos() {
     const [productoEditar, setProductoEditar] = useState(null);
     const [productoEliminar, setProductoEliminar] = useState(null);
 
-    const [creando, setCreando] = useState(false);
+    const [formKey, setFormKey] = useState(0);
     const [procesando, setProcesando] = useState(false);
     const [errorOperacion, setErrorOperacion] = useState('');
     const [aviso, setAviso] = useState('');
@@ -30,8 +30,8 @@ function GestionProductos() {
         setAviso('');
         try {
             await guardarEnApi(datos);
+            if (!datos.id) setFormKey(k => k + 1);
             setProductoEditar(null);
-            setCreando(false);
             setAviso('Producto guardado correctamente.');
         } catch (error) {
             setErrorOperacion(error.message);
@@ -71,51 +71,71 @@ function GestionProductos() {
     }
 
     return (
-        <Container fluid className="gestion-productos">
-            <Row>
-                <Col md={3} className="filtros">
-                    <FiltrosProductos
-                        busqueda={busqueda}
-                        setBusqueda={setBusqueda}
-                        orden={orden}
-                        setOrden={setOrden}
+    <Container fluid className="gestion-productos">
+        <Row>
+            <Col md={3} className="filtros pt-3">
+                <FiltrosProductos
+                    busqueda={busqueda}
+                    setBusqueda={setBusqueda}
+                    orden={orden}
+                    setOrden={setOrden}
+                />
+
+                <div className="mt-4">
+                    <Texto variant="h3">Agregar producto</Texto>
+                    <FormularioProducto
+                        key={formKey}
+                        onGuardar={guardarProducto}
+                        procesando={procesando}
+                        error={!productoEditar && !productoEliminar ? errorOperacion : ''}
+                        textoBoton="Agregar producto"
+                        textoProcesando="Agregando..."
                     />
-                </Col>
+                </div>
+            </Col>
 
-                <Col md={9} className="productos">
-                    <Texto variant="h1">Productos</Texto>
-                    {aviso && <p role="status">{aviso}</p>}
-                    <Boton onClick={() => { setErrorOperacion(''); setCreando(true); }}>Agregar producto</Boton>
-                    {productosOrdenados.length === 0 && <p>No hay productos activos.</p>}
-                    <ListaProductos
-                        productos={productosOrdenados}
-                        onEditar={producto => { setErrorOperacion(''); setProductoEditar(producto); }}
-                        onEliminar={producto => { setErrorOperacion(''); setProductoEliminar(producto); }}
-                    />
-                </Col>
-            </Row>
+            <Col md={9} className="productos">
+                <Texto variant="h1">Productos</Texto>
 
-            {(productoEditar || creando) && <ModalEditarProducto
-                key={productoEditar?.id || 'nuevo'}
-                modoCrear={creando}
-                procesando={procesando}
-                error={errorOperacion}
-                mostrar={Boolean(productoEditar) || creando}
-                producto={productoEditar}
-                onCerrar={() => { setProductoEditar(null); setCreando(false); }}
-                onGuardar={guardarProducto}
-            />}
+                {aviso && <p role="status">{aviso}</p>}
 
-            <ModalEliminarProducto
-                procesando={procesando}
-                error={errorOperacion}
-                mostrar={Boolean(productoEliminar)}
-                producto={productoEliminar}
-                onCerrar={() => setProductoEliminar(null)}
-                onEliminar={eliminarProducto}
-            />
-        </Container>
-    );
+                {productosOrdenados.length === 0 && (
+                    <p>No hay productos activos.</p>
+                )}
+
+                <ListaProductos
+                    productos={productosOrdenados}
+                    onEditar={producto => {
+                        setErrorOperacion('');
+                        setProductoEditar(producto);
+                    }}
+                    onEliminar={producto => {
+                        setErrorOperacion('');
+                        setProductoEliminar(producto);
+                    }}
+                />
+            </Col>
+        </Row>
+
+        <ModalEditarProducto
+            mostrar={Boolean(productoEditar)}
+            producto={productoEditar}
+            onCerrar={() => setProductoEditar(null)}
+            onGuardar={guardarProducto}
+            procesando={procesando}
+            error={productoEditar ? errorOperacion : ''}
+        />
+
+        <ModalEliminarProducto
+            mostrar={Boolean(productoEliminar)}
+            producto={productoEliminar}
+            onCerrar={() => setProductoEliminar(null)}
+            onConfirmar={() => eliminarProducto(productoEliminar)}
+            procesando={procesando}
+            error={productoEliminar ? errorOperacion : ''}
+        />
+    </Container>
+);
 }
 
 export default GestionProductos;

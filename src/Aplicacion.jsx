@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/organisms/Header'
 import { Footer } from './components/organisms/Footer'
 import { CartProvider } from './context/CartContext'
@@ -16,6 +16,9 @@ import HistorialCompras from './pages/HistorialCompras'
 
 
 function Aplicacion() {
+  const location = useLocation();
+  const esAdmin = location.pathname.startsWith('/admin');
+
   const navItems = [
     { id: 'inicio', text: 'Inicio', href: '/' },
     { id: 'catalogo', text: 'Catalogo', href: '/productos' },
@@ -35,7 +38,7 @@ function Aplicacion() {
   return (
     <ProductosProvider>
       <CartProvider>
-        <Header items={navItems} />
+        <Header items={navItems} admin={esAdmin} />
         <main className="page-content">
           <Routes>
             <Route path="/" element={<Inicio />} />

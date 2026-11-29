@@ -7,7 +7,7 @@ import { Navbar } from '../molecules/Navbar';
 import { obtenerUsuario, cerrarSesion } from '../../context/validacionesLogin';
 import '../../../style/Navbar.css';
 
-export function Header({ items = [] }) {
+export function Header({ items = [], admin = false }) {
   const [usuario, setUsuario] = useState(obtenerUsuario);
   const navegar = useNavigate();
 
@@ -30,9 +30,15 @@ export function Header({ items = [] }) {
   return (
     <header className="site-header">
       <Enlace href="/" className="site-brand">
-        TIENDA JDR
+        {admin ? (<>TIENDA JDR <span className="text-danger">ADMIN</span></>) : 'TIENDA JDR'}
       </Enlace>
-      <Navbar items={items} />
+      {admin ? (
+        <Enlace href="/" className="header-button">
+          Volver a la tienda
+        </Enlace>
+      ) : (
+        <Navbar items={items} />
+      )}
       <div className="header-account">
         {usuario ? (
           <Dropdown align="end">

@@ -115,3 +115,6 @@ code {
   color: var(--bg) !important;
 } 
 
+.compra-juego {
+  text-align: left;
+}

@@ -39,10 +39,10 @@ function DetalleCompra() {
           <p>Orden #{venta.id} • {new Date(venta.fecha).toLocaleString('es-CL')}</p>
         </div>
         <Table responsive variant="dark" className="align-middle">
-          <thead><tr><th>Juego</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th></tr></thead>
+          <thead><tr><th className="compra-juego">Juego</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th></tr></thead>
           <tbody>{venta.detalles.map(detalle => (
             <tr key={detalle.id}>
-              <td>{detalle.imagenUrl && <img src={detalle.imagenUrl} alt="" style={{ width: 50, marginRight: 12 }} />}{detalle.nombreProducto || `Producto #${detalle.productoId}`}</td>
+              <td className="compra-juego">{detalle.imagenUrl && <img src={detalle.imagenUrl} alt="" style={{ width: 50, marginRight: 12 }} />}{detalle.nombreProducto || `Producto #${detalle.productoId}`}</td>
               <td>{detalle.cantidad}</td><td>${detalle.precioUnitario}</td>
               <td>${detalle.precioUnitario * detalle.cantidad}</td>
             </tr>

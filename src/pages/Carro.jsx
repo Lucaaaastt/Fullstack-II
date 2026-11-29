@@ -158,13 +158,6 @@ export function Carro() {
 
       console.log('Venta registrada en el backend:', data)
       alert(`¡Compra realizada con éxito! N° de orden: ${data.id}`)
-      const resumenCompra = {
-        idVenta: data?.id,
-        fecha: new Date().toLocaleString('es-CL'),
-        items: [...cartItems],
-        total: total,
-      }
-
       clearCart()
       navigate(`/detalle-compra/${data.id}`)
     } catch (error) {

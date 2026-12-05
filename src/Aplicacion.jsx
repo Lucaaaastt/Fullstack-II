@@ -1,8 +1,10 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/organisms/Header'
 import { Footer } from './components/organisms/Footer'
+
 import { CartProvider } from './context/CartContext'
 import { ProductosProvider } from './context/ProductosContext'
+
 import Inicio from './pages/Inicio'
 import Productos from './pages/Productos'
 import DetalleProducto from './pages/DetalleProducto'
@@ -13,6 +15,7 @@ import '../style/Aplicacion.css'
 import DetalleCompra from './pages/DetalleCompra'
 import Login from './pages/Login'
 import HistorialCompras from './pages/HistorialCompras'
+import NotFound from './pages/NotFound';
 
 
 function Aplicacion() {
@@ -51,6 +54,7 @@ function Aplicacion() {
             <Route path='/detalle-compra/:id' element={<DetalleCompra/>}/>
             <Route path='/mis-compras' element={<HistorialCompras/>}/>
             <Route path="/login" element={<Login />} />
+            <Route path="*" element={<NotFound />}></Route>
           </Routes>
         </main>
         <Footer items={footerItems} />

@@ -22,7 +22,9 @@ async function solicitarUsuario(ruta, datos) {
   }
   if (!usuario || !Number.isSafeInteger(usuario.id) || usuario.id <= 0
     || typeof usuario.nombre !== 'string' || typeof usuario.correo !== 'string'
-    || !['CLIENTE', 'ADMIN'].includes(usuario.rol)) {
+    || !['CLIENTE', 'ADMIN'].includes(usuario.rol)
+    || typeof usuario.accessToken !== 'string' || !usuario.accessToken
+    || !Number.isSafeInteger(usuario.expiresIn) || usuario.expiresIn <= 0) {
     throw new Error('El servidor no devolvió un usuario válido.');
   }
   return usuario;

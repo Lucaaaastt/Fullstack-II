@@ -1,4 +1,5 @@
-import '../../setupTests';
+import { respuestaSesion } from '../../setupTests';
+import { guardarUsuario } from '../../../context/validacionesLogin';
 
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -44,7 +45,7 @@ describe('Organismo ProductCard', () => {
   });
 
   it('PC-03: agrega el producto al carrito del usuario que inició sesión', () => {
-    localStorage.setItem('usuario', JSON.stringify({
+    guardarUsuario(respuestaSesion({
       id: 7, nombre: 'Cliente', correo: 'cliente@gmail.com', rol: 'CLIENTE'
     }));
     renderComponent();

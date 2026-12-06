@@ -44,6 +44,7 @@ export function Header({ items = [], admin = false }) {
           <Dropdown align="end">
             <Dropdown.Toggle
               id="dropdown-usuario"
+              aria-label={`Cuenta de ${usuario.nombre}`}
               className="header-button d-inline-flex align-items-center gap-2 border-secondary bg-dark"
             >
               <svg

@@ -1,37 +1,52 @@
+import { useSyncExternalStore } from 'react';
+
 function datosPublicos(usuario) {
   return { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol };
 }
 
 function notificarCambioSesion() {
-  window.dispatchEvent(new Event('sesion-actualizada'))
+  window.dispatchEvent(new Event('sesion-actualizada'));
 }
 
+let sesion = null;
+let vencimiento;
+
 export function obtenerUsuario() {
-  try {
-    const usuario = JSON.parse(localStorage.getItem('usuario') || 'null');
-    if (!usuario || !Number.isSafeInteger(usuario.id) || usuario.id <= 0
-      || typeof usuario.nombre !== 'string' || typeof usuario.correo !== 'string'
-      || !['CLIENTE', 'ADMIN'].includes(usuario.rol)) return null;
-    return datosPublicos(usuario);
-  } catch {
-    return null;
-  }
+  return obtenerToken() ? sesion.usuario : null;
+}
+
+function escucharSesion(actualizar) {
+  window.addEventListener('sesion-actualizada', actualizar);
+  return () => window.removeEventListener('sesion-actualizada', actualizar);
+}
+
+export function useUsuario() {
+  return useSyncExternalStore(escucharSesion, obtenerUsuario);
+}
+
+export function obtenerToken() {
+  return sesion && Date.now() < sesion.expiraEn ? sesion.token : null;
 }
 
 export function guardarUsuario(usuario) {
-  const datos = datosPublicos(usuario);
-  localStorage.setItem('usuario', JSON.stringify(datos));
+  clearTimeout(vencimiento);
+  const duracion = usuario.expiresIn * 1000;
+  sesion = { usuario: datosPublicos(usuario), token: usuario.accessToken, expiraEn: Date.now() + duracion };
+  vencimiento = setTimeout(cerrarSesion, duracion);
+  localStorage.removeItem('usuario');
   localStorage.removeItem('Admin');
   notificarCambioSesion();
-  return datos;
+  return sesion.usuario;
 }
 
 export function cerrarSesion() {
+  clearTimeout(vencimiento);
+  sesion = null;
   localStorage.removeItem('usuario');
   localStorage.removeItem('Admin');
   notificarCambioSesion();
 }
 
 export function esAdmin() {
-    return obtenerUsuario()?.rol === 'ADMIN';
+  return obtenerUsuario()?.rol === 'ADMIN';
 }

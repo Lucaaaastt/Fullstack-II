@@ -11,15 +11,15 @@ function validarVenta(venta) {
 }
 
 export async function crearVenta(datos) {
-  return validarVenta(await solicitarApi('/ventas', { method: 'POST', body: datos }));
+  return validarVenta(await solicitarApi('/ventas', { method: 'POST', body: datos, autenticada: true }));
 }
 
 export async function buscarVenta(id, signal) {
-  return validarVenta(await solicitarApi(`/ventas/${id}`, { signal }));
+  return validarVenta(await solicitarApi(`/ventas/${id}`, { signal, autenticada: true }));
 }
 
 export async function listarCompras(usuarioId, signal) {
-  const ventas = await solicitarApi(`/ventas?usuarioId=${usuarioId}`, { signal });
+  const ventas = await solicitarApi(`/ventas?usuarioId=${usuarioId}`, { signal, autenticada: true });
   if (!Array.isArray(ventas)) throw new Error('El servidor no devolvió un historial válido.');
   return ventas.map(validarVenta);
 }

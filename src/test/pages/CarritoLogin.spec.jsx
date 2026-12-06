@@ -1,4 +1,5 @@
-import '../setupTests';
+import { confirmarPagoDePrueba, respuestaSesion } from '../setupTests';
+import { guardarUsuario } from '../../context/validacionesLogin';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { CartProvider } from '../../context/CartContext';
@@ -57,7 +58,7 @@ describe('Carrito con usuario identificado', () => {
   });
 
   it('registra la compra con el ID real del usuario y vacía solo su carrito', async () => {
-    localStorage.setItem('usuario', JSON.stringify(cliente));
+    guardarUsuario(respuestaSesion(cliente));
     localStorage.setItem('jdr-carrito-7', JSON.stringify([producto]));
     localStorage.setItem('jdr-carrito', JSON.stringify([{ ...producto, id: 2 }]));
     const peticion = spyOn(window, 'fetch').and.resolveTo(new Response(JSON.stringify({
@@ -65,50 +66,56 @@ describe('Carrito con usuario identificado', () => {
     }), { status: 201 }));
     spyOn(window, 'alert');
     abrir('/carro');
-    fireEvent.click(screen.getByRole('button', { name: 'Proceder al Pago' }));
+    confirmarPagoDePrueba();
 
     expect(await screen.findByRole('heading', { name: 'Venta registrada' })).toBeTruthy();
     const [url, opciones] = peticion.calls.mostRecent().args;
     expect(url).toBe('/api/ventas');
+    expect(opciones.headers.get('Authorization')).toBe('Bearer token-de-prueba');
     expect(JSON.parse(opciones.body)).toEqual({ usuarioId: 7, detalles: [{ productoId: 1, cantidad: 2 }] });
     expect(JSON.parse(localStorage.getItem('jdr-carrito-7'))).toEqual([]);
     expect(JSON.parse(localStorage.getItem('jdr-carrito'))[0].id).toBe(2);
   });
 
   it('conserva el carrito si el backend rechaza la venta', async () => {
-    localStorage.setItem('usuario', JSON.stringify(cliente));
+    guardarUsuario(respuestaSesion(cliente));
     localStorage.setItem('jdr-carrito-7', JSON.stringify([producto]));
     spyOn(window, 'fetch').and.resolveTo(new Response(JSON.stringify({ detail: 'Producto no disponible' }), { status: 404 }));
     abrir('/carro');
-    fireEvent.click(screen.getByRole('button', { name: 'Proceder al Pago' }));
+    const alerta = spyOn(window, 'alert');
+    confirmarPagoDePrueba();
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('Producto no disponible')).toBeTruthy();
+    await waitFor(() => { if (!alerta.calls.any()) throw new Error('Esperando respuesta'); });
+    expect(alerta).toHaveBeenCalledWith(jasmine.stringContaining('Producto no disponible'));
     expect(JSON.parse(localStorage.getItem('jdr-carrito-7'))).toEqual([producto]);
   });
 
   it('bloquea el formulario mientras registra una compra', async () => {
-    localStorage.setItem('usuario', JSON.stringify(cliente));
+    guardarUsuario(respuestaSesion(cliente));
     localStorage.setItem('jdr-carrito-7', JSON.stringify([producto]));
     let resolver;
     const peticion = spyOn(window, 'fetch').and.returnValue(new Promise(resolve => { resolver = resolve; }));
     abrir('/carro');
-    fireEvent.click(screen.getByRole('button', { name: 'Proceder al Pago' }));
+    const alerta = spyOn(window, 'alert');
+    confirmarPagoDePrueba();
     expect(screen.getByRole('button', { name: 'Registrando compra...' }).disabled).toBeTrue();
     expect(screen.getByRole('button', { name: 'Vaciar Carro' }).disabled).toBeTrue();
     expect(peticion.calls.count()).toBe(1);
     resolver(new Response(JSON.stringify({ detail: 'Intenta nuevamente' }), { status: 503 }));
-    await screen.findByText('Intenta nuevamente');
+    await waitFor(() => { if (!alerta.calls.any()) throw new Error('Esperando respuesta'); });
+    expect(alerta).toHaveBeenCalledWith(jasmine.stringContaining('Intenta nuevamente'));
     await waitFor(() => { if (screen.getByRole('button', { name: 'Proceder al Pago' }).disabled) throw new Error('Esperando formulario'); });
   });
 
   it('no vacía el carrito si la respuesta exitosa no incluye una venta válida', async () => {
-    localStorage.setItem('usuario', JSON.stringify(cliente));
+    guardarUsuario(respuestaSesion(cliente));
     localStorage.setItem('jdr-carrito-7', JSON.stringify([producto]));
     spyOn(window, 'fetch').and.resolveTo(new Response('{}', { status: 200 }));
     abrir('/carro');
-    fireEvent.click(screen.getByRole('button', { name: 'Proceder al Pago' }));
-    await screen.findByText('El servidor no devolvió una venta válida.');
+    const alerta = spyOn(window, 'alert');
+    confirmarPagoDePrueba();
+    await waitFor(() => { if (!alerta.calls.any()) throw new Error('Esperando respuesta'); });
+    expect(alerta).toHaveBeenCalledWith(jasmine.stringContaining('El servidor no devolvió una venta válida.'));
     expect(JSON.parse(localStorage.getItem('jdr-carrito-7'))).toEqual([producto]);
   });
 });

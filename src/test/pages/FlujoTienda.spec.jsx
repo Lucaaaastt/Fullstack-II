@@ -1,5 +1,5 @@
-import '../setupTests';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { confirmarPagoDePrueba, respuestaSesion } from '../setupTests';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Aplicacion from '../../Aplicacion';
 
@@ -18,12 +18,13 @@ describe('Recorrido completo de la tienda con API simulada', () => {
     function responder(datos, status = 200) { return new Response(JSON.stringify(datos), { status, headers: { 'Content-Type': 'application/json' } }); }
     spyOn(window, 'fetch').and.callFake(async (url, opciones = {}) => {
       if (url === '/api/productos') return responder([producto]);
-      if (url === '/api/usuarios') { credenciales = JSON.parse(opciones.body); return responder(usuario, 201); }
+      if (url === '/api/usuarios') { credenciales = JSON.parse(opciones.body); return responder(respuestaSesion(usuario), 201); }
       if (url === '/api/usuarios/login') {
         const datos = JSON.parse(opciones.body);
         return datos.correo === credenciales.correo && datos.contrasena === credenciales.contrasena
-          ? responder(usuario) : responder({ detail: 'Credenciales incorrectas' }, 401);
+          ? responder(respuestaSesion(usuario)) : responder({ detail: 'Credenciales incorrectas' }, 401);
       }
+      if (url.startsWith('/api/ventas')) expect(opciones.headers.get('Authorization')).toBe('Bearer token-de-prueba');
       if (url === '/api/ventas' && opciones.method === 'POST') {
         const datos = JSON.parse(opciones.body);
         expect(datos.usuarioId).toBe(7);
@@ -39,27 +40,30 @@ describe('Recorrido completo de la tienda con API simulada', () => {
 
     const primera = render(<MemoryRouter><Aplicacion /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Registrarse' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrarse', exact: true }));
     const rellenar = (etiqueta, valor) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
     rellenar('Nombre', 'Cliente'); rellenar('Correo', 'cliente@gmail.com');
     rellenar('Contraseña', 'clave-prueba'); rellenar('Confirmar contraseña', 'clave-prueba');
     fireEvent.submit(screen.getByLabelText('Nombre').closest('form'));
-    await screen.findByText('Hola, Cliente');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cuenta de Cliente' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.click(screen.getByText('Cerrar sesión'));
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
     rellenar('Correo', 'cliente@gmail.com'); rellenar('Contraseña', 'clave-prueba');
     fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-    await screen.findByText('Hola, Cliente');
+    await screen.findByRole('button', { name: 'Cuenta de Cliente' });
     fireEvent.click(screen.getByRole('link', { name: 'Catalogo' }));
     await screen.findByRole('heading', { name: 'Juego de prueba' });
     fireEvent.click(screen.getByRole('button', { name: 'Agregar a Carro' }));
     fireEvent.click(screen.getByRole('button', { name: 'IR A PAGAR' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Proceder al Pago' }));
+    spyOn(window, 'alert');
+    confirmarPagoDePrueba();
     await screen.findByText('Total registrado: $1500');
     expect(JSON.parse(localStorage.getItem('jdr-carrito-7'))).toEqual([]);
     expect(screen.getAllByText('$1500').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('link', { name: 'Mis compras' }));
+    const cuenta = screen.getByRole('button', { name: 'Cuenta de Cliente' });
+    fireEvent.click(cuenta);
+    fireEvent.click(within(cuenta.closest('.dropdown')).getByText('Mis compras'));
     await screen.findByText('#100');
     fireEvent.click(screen.getByRole('link', { name: 'Ver detalle' }));
     await screen.findByText('Total registrado: $1500');

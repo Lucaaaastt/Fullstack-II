@@ -16,7 +16,7 @@ describe('Organismo FormularioLogin', () => {
 
     expect(screen.getByText('Iniciar sesión')).toBeTruthy();
     expect(screen.getByLabelText(/correo/i)).toBeTruthy();
-    expect(screen.getByLabelText(/contraseña/i)).toBeTruthy();
+    expect(screen.getByLabelText('Contraseña')).toBeTruthy();
   });
 
   it('LOG-02: ejecuta la funcion onCerrar al hacer clic en el boton de cerrar', () => {
@@ -34,7 +34,7 @@ describe('Organismo FormularioLogin', () => {
     ));
     render(<FormularioLogin mostrar={true} onCerrar={mockOnCerrar} tipo="admin" />);
     fireEvent.change(screen.getByLabelText(/correo/i), { target: { value: 'usuario@prueba.com' } });
-    fireEvent.change(screen.getByLabelText(/Contrase/i), { target: { value: 'incorrecta' } });
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'incorrecta' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Correo o contraseña incorrectos')).toBeTruthy();
     expect(localStorage.getItem('usuario')).toBeNull();

@@ -15,6 +15,7 @@ export function adaptarProducto(item) {
 export async function guardarProducto(producto) {
   const datos = await solicitarApi(`/productos${producto.id ? `/${producto.id}` : ''}`, {
     method: producto.id ? 'PUT' : 'POST',
+    autenticada: true,
     body: {
       nombre: producto.name.trim(), descripcion: producto.description.trim(),
       precio: producto.price, imagenUrl: producto.image.trim(),
@@ -25,5 +26,5 @@ export async function guardarProducto(producto) {
 }
 
 export function borrarProducto(id) {
-  return solicitarApi(`/productos/${id}`, { method: 'DELETE' });
+  return solicitarApi(`/productos/${id}`, { method: 'DELETE', autenticada: true });
 }

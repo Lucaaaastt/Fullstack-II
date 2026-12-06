@@ -1,16 +1,26 @@
-export async function solicitarApi(ruta, { body, ...opciones } = {}) {
+import { cerrarSesion, obtenerToken } from '../context/validacionesLogin.js';
+
+export async function solicitarApi(ruta, { body, autenticada = false, ...opciones } = {}) {
   const base = (import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  const token = autenticada ? obtenerToken() : null;
+  if (autenticada && !token) throw new Error('Inicia sesión para continuar.');
+  const headers = new Headers(opciones.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
   let respuesta;
   try {
     respuesta = await fetch(`${base}/api${ruta}`, {
       ...opciones,
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      }),
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('No se pudo conectar con el servidor. Intenta nuevamente.', { cause: error });
+  }
+  if (respuesta.status === 401 && token) {
+    if (token === obtenerToken()) cerrarSesion();
+    throw new Error('Tu sesión venció. Inicia sesión nuevamente.');
   }
   if (respuesta.status === 204) return null;
   const datos = await respuesta.json().catch(() => null);

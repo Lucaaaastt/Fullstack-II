@@ -8,9 +8,10 @@ import ListaProductos from '../components/organisms/ListaProductos';
 import ModalEditarProducto from '../components/organisms/ModalEditarProducto';
 import ModalEliminarProducto from '../components/organisms/ModalEliminarProducto';
 import { useProductos } from '../context/ProductosContext';
-import { esAdmin } from '../context/validacionesLogin.js';
+import { useUsuario } from '../context/validacionesLogin.js';
 
 function GestionProductos() {
+    const usuario = useUsuario();
 
     const [busqueda, setBusqueda] = useState('');
     const [orden, setOrden] = useState('Nombre (A-Z)');
@@ -52,7 +53,7 @@ function GestionProductos() {
         } finally { setProcesando(false); }
     }
 
-    if (!esAdmin()) return <Navigate to="/login" replace />;
+    if (usuario?.rol !== 'ADMIN') return <Navigate to="/login" replace />;
     if (cargando) return <p role="status">Cargando productos...</p>;
     if (error) return <p role="alert">{error}</p>;
 
@@ -130,7 +131,7 @@ function GestionProductos() {
             mostrar={Boolean(productoEliminar)}
             producto={productoEliminar}
             onCerrar={() => setProductoEliminar(null)}
-            onConfirmar={() => eliminarProducto(productoEliminar)}
+            onEliminar={eliminarProducto}
             procesando={procesando}
             error={productoEliminar ? errorOperacion : ''}
         />

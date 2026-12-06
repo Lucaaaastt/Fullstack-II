@@ -1,4 +1,4 @@
-import '../../setupTests';
+import { respuestaSesion } from '../../setupTests';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { FormularioCuenta } from '../../../components/organisms/FormularioCuenta';
@@ -32,7 +32,7 @@ describe('Cuenta conectada al backend', () => {
   }
 
   it('registra con la API y conserva solo los datos públicos del usuario devuelto', async () => {
-    const peticion = spyOn(window, 'fetch').and.resolveTo(responder({ ...cliente, contrasena: 'no-guardar' }, 201));
+    const peticion = spyOn(window, 'fetch').and.resolveTo(responder(respuestaSesion({ ...cliente, contrasena: 'no-guardar' }), 201));
     const cerrar = jasmine.createSpy('cerrar');
     const autenticar = jasmine.createSpy('autenticar');
     render(<FormularioCuenta tipo="registro" onCerrar={cerrar} onAutenticado={autenticar} />);
@@ -47,12 +47,13 @@ describe('Cuenta conectada al backend', () => {
     expect(url).toBe('/api/usuarios');
     expect(opciones.method).toBe('POST');
     expect(JSON.parse(opciones.body)).toEqual({ nombre: 'Cliente', correo: 'cliente@gmail.com', contrasena: 'clave-prueba' });
-    expect(JSON.parse(localStorage.getItem('usuario'))).toEqual(cliente);
+    expect(localStorage.getItem('usuario')).toBeNull();
+    expect(obtenerUsuario()).toEqual(cliente);
     expect(autenticar).toHaveBeenCalledOnceWith(cliente);
   });
 
   it('inicia sesión usando el ID real que devuelve la API', async () => {
-    const peticion = spyOn(window, 'fetch').and.resolveTo(responder(cliente));
+    const peticion = spyOn(window, 'fetch').and.resolveTo(responder(respuestaSesion(cliente)));
     const cerrar = jasmine.createSpy('cerrar');
     render(<FormularioCuenta tipo="login" onCerrar={cerrar} />);
 
@@ -80,7 +81,7 @@ describe('Cuenta conectada al backend', () => {
   });
 
   it('no permite entrar como administrador con una cuenta cliente', async () => {
-    spyOn(window, 'fetch').and.resolveTo(responder(cliente));
+    spyOn(window, 'fetch').and.resolveTo(responder(respuestaSesion(cliente)));
     const autenticar = jasmine.createSpy('autenticar');
     render(<FormularioCuenta tipo="admin" onCerrar={() => {}} onAutenticado={autenticar} />);
 
@@ -94,7 +95,7 @@ describe('Cuenta conectada al backend', () => {
 
   it('reconoce el rol administrador enviado por el backend y elimina la bandera antigua', async () => {
     const admin = { ...cliente, id: 9, rol: 'ADMIN' };
-    spyOn(window, 'fetch').and.resolveTo(responder(admin));
+    spyOn(window, 'fetch').and.resolveTo(responder(respuestaSesion(admin)));
     localStorage.setItem('Admin', 'true');
     const cerrar = jasmine.createSpy('cerrar');
     render(<FormularioCuenta tipo="admin" onCerrar={cerrar} />);
@@ -122,7 +123,7 @@ describe('Cuenta conectada al backend', () => {
     fireEvent.submit(boton.closest('form'));
     expect(peticion.calls.count()).toBe(1);
 
-    resolver(responder(cliente));
+    resolver(responder(respuestaSesion(cliente)));
     await waitFor(() => {
       if (!cerrar.calls.any()) throw new Error('Esperando respuesta de la API');
     });
@@ -149,20 +150,20 @@ describe('Cuenta conectada al backend', () => {
     expect(obtenerUsuario()).toBeNull();
   });
 
-  it('actualiza la cabecera al entrar, restaura al recargar y permite cerrar sesión', async () => {
-    spyOn(window, 'fetch').and.resolveTo(responder(cliente));
+  it('mantiene la sesión en memoria al volver a montar la cabecera y permite cerrar sesión', async () => {
+    spyOn(window, 'fetch').and.resolveTo(responder(respuestaSesion(cliente)));
     const vista = render(<MemoryRouter><Header /><Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<h1>Inicio</h1>} />
     </Routes></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
     llenar();
-    expect(await screen.findByText('Hola, Cliente')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Cuenta de Cliente' })).toBeTruthy();
     vista.unmount();
 
     render(<MemoryRouter><Header /></MemoryRouter>);
-    expect(screen.getByText('Hola, Cliente')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cuenta de Cliente' }));
+    fireEvent.click(screen.getByText('Cerrar sesión'));
 
     expect(obtenerUsuario()).toBeNull();
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeTruthy();

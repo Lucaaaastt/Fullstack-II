@@ -3,6 +3,7 @@ import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useCart } from '../context/CartContext'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { obtenerUsuario } from '../context/validacionesLogin'
+import { crearVenta } from '../services/ventas'
 import { Boton } from '../components/atoms/Boton'
 import ListaCarro from '../components/organisms/ListaCarro'
 import ResumenCarro from '../components/molecules/ResumenCarro'
@@ -140,21 +141,7 @@ export function Carro() {
     try {
       setProcesando(true)
 
-      const respuesta = await fetch('/api/ventas', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(ventaPayload),
-      })
-
-      const data = await respuesta.json().catch(() => null)
-
-      if (!respuesta.ok) {
-        const mensajeError =
-          data?.detail || data?.mensaje || 'No se pudo registrar la compra'
-        throw new Error(mensajeError)
-      }
+      const data = await crearVenta(ventaPayload)
 
       console.log('Venta registrada en el backend:', data)
       alert(`¡Compra realizada con éxito! N° de orden: ${data.id}`)

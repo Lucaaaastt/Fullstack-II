@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Container, Card, Table, Button, Badge } from 'react-bootstrap';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
-import { obtenerUsuario } from '../context/validacionesLogin';
+import { useUsuario } from '../context/validacionesLogin';
 import { buscarVenta } from '../services/ventas';
 
 function DetalleCompra() {
   const { id } = useParams();
   const navegar = useNavigate();
-  const usuarioId = obtenerUsuario()?.id;
+  const usuarioId = useUsuario()?.id;
   const [resultado, setResultado] = useState({});
   const valido = /^[1-9]\d*$/.test(id || '') && Number.isSafeInteger(Number(id));
 

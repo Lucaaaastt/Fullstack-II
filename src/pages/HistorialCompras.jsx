@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Container, Table, Button } from 'react-bootstrap';
 import { Link, Navigate } from 'react-router-dom';
-import { obtenerUsuario } from '../context/validacionesLogin';
+import { useUsuario } from '../context/validacionesLogin';
 import { listarCompras } from '../services/ventas';
 
 export default function HistorialCompras() {
-  const usuarioId = obtenerUsuario()?.id;
+  const usuarioId = useUsuario()?.id;
   const [resultado, setResultado] = useState({});
   const [intento, setIntento] = useState(0);
 

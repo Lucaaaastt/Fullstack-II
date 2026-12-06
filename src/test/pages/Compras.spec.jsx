@@ -1,4 +1,5 @@
-import '../setupTests';
+import { respuestaSesion } from '../setupTests';
+import { cerrarSesion, guardarUsuario, obtenerUsuario } from '../../context/validacionesLogin';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import DetalleCompra from '../../pages/DetalleCompra';
@@ -9,7 +10,7 @@ describe('Comprobantes e historial de compras', () => {
   const venta = { id: 100, usuarioId: 7, fecha: '2026-11-23T12:00:00Z', total: 1400,
     detalles: [{ id: 1, productoId: 3, nombreProducto: 'Juego confirmado', cantidad: 2, precioUnitario: 700 }] };
 
-  beforeEach(() => localStorage.setItem('usuario', JSON.stringify(cliente)));
+  beforeEach(() => guardarUsuario(respuestaSesion(cliente)));
   afterEach(() => localStorage.removeItem('usuario'));
   function respuesta(datos, status = 200) { return new Response(JSON.stringify(datos), { status }); }
   function abrir(ruta = '/detalle-compra/100') {
@@ -55,11 +56,19 @@ describe('Comprobantes e historial de compras', () => {
   });
 
   it('pide login antes de consultar una compra', () => {
-    localStorage.removeItem('usuario');
+    cerrarSesion();
     const peticion = spyOn(window, 'fetch');
     abrir();
     expect(screen.getByText('Acceso requerido')).toBeTruthy();
     expect(peticion).not.toHaveBeenCalled();
+  });
+
+  it('cierra la sesión cuando el servidor rechaza el token', async () => {
+    const peticion = spyOn(window, 'fetch').and.resolveTo(respuesta({}, 401));
+    abrir();
+    expect(await screen.findByText('Acceso requerido')).toBeTruthy();
+    expect(obtenerUsuario()).toBeNull();
+    expect(peticion.calls.mostRecent().args[1].headers.get('Authorization')).toBe('Bearer token-de-prueba');
   });
 
   it('solicita solo las compras del usuario e incluye el enlace al comprobante', async () => {
